@@ -1,15 +1,17 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=event-dispatcher" alt="Solid Primitives event-dispatcher">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=event-dispatcher&version=2.0" alt="Solid Primitives event-dispatcher">
 </p>
 
 # @solid-primitives/event-dispatcher
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/event-dispatcher?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/event-dispatcher)
+[![size](https://img.shields.io/badge/size-232_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/event-dispatcher)
 [![version](https://img.shields.io/npm/v/@solid-primitives/event-dispatcher?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/event-dispatcher)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 `createEventDispatcher` creates a custom-event dispatcher for emitting component events.
-SolidJS equivalent of Svelte's [homonymous function](svelte.dev/docs#run-time-svelte-createeventdispatcher).
+
+- [**Docs (Storybook)**](https://storybook.primitives.solidjs.community/?path=/docs/utilities-event-dispatcher--docs)
 
 ## Installation
 
@@ -17,11 +19,13 @@ SolidJS equivalent of Svelte's [homonymous function](svelte.dev/docs#run-time-sv
 npm install @solid-primitives/event-dispatcher
 # or
 yarn add @solid-primitives/event-dispatcher
+# or
+pnpm add @solid-primitives/event-dispatcher
 ```
 
 ## How to use it
 
-### Exemple: create and dispatch the event
+### Example: create and dispatch the event
 
 ```tsx
 import { createEventDispatcher } from "@solid-primitives/event-dispatcher";
@@ -44,6 +48,43 @@ function ChildComponent(props: Props) {
 ### `createEventDispatcher`
 
 `createEventDispatcher` takes one argument, the component's `props`, and returns an event dispatcher function. `props` must be passed as they are, without changing or spreading spreading them, in order to maintain their reactivity.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createEventDispatcher } from "@solid-primitives/event-dispatcher";
+
+function Stepper(props: { onAdjust: (evt: CustomEvent<number>) => void }) {
+  const dispatch = createEventDispatcher(props);
+  const [blocked, setBlocked] = createSignal(false);
+  // dispatch() returns false when the handler called preventDefault()
+  const adjust = (by: number) => setBlocked(!dispatch("adjust", by, { cancelable: true }));
+  return (
+    <>
+      <button onClick={() => adjust(1)}>+1</button>
+      <button onClick={() => adjust(-1)}>-1</button>
+      {blocked() && <span> blocked by parent</span>}
+    </>
+  );
+}
+
+function Demo() {
+  const [total, setTotal] = createSignal(0);
+  return (
+    <>
+      <Stepper
+        onAdjust={evt => {
+          if (total() + evt.detail < 0) evt.preventDefault();
+          else setTotal(t => t + evt.detail);
+        }}
+      />
+      <p>total (never below 0): {total()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### `dispatch` and the created custom event
 
@@ -153,10 +194,6 @@ interface Props {
 dispatch("mandatoryPayload"); // => will throw: "Error: Expected 2-3 arguments, but got 1."
 dispatch("optionalPayload"); // will not complain, but suggest "(eventName: "optionalPayload", payload?: number | undefined, ...
 ```
-
-## Demo
-
-You can use this template for publishing your demo on CodeSandbox: https://codesandbox.io/s/solid-create-event-dispatcher-example-fbj9ge
 
 ## Changelog
 

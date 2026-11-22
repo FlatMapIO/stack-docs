@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=history" alt="Solid Primitives history">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=history&version=2.0" alt="Solid Primitives history">
 </p>
 
 # @solid-primitives/history
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/history?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/history)
+[![size](https://img.shields.io/badge/size-596_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/history)
 [![version](https://img.shields.io/npm/v/@solid-primitives/history?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/history)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitives for managing undo/redo history in Solid.
 
@@ -23,6 +24,34 @@ pnpm add @solid-primitives/history
 ## `createUndoHistory`
 
 Creates an undo history from a reactive source for going back and forth between state snapshots.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createUndoHistory } from "@solid-primitives/history";
+
+function Demo() {
+  const [count, setCount] = createSignal(0);
+  const history = createUndoHistory(() => {
+    const v = count();
+    return () => setCount(v);
+  });
+  return (
+    <>
+      <p>count: {count()}</p>
+      <button onClick={() => setCount(n => n + 1)}>+1</button>
+      <button disabled={!history.canUndo()} onClick={history.undo}>
+        Undo
+      </button>
+      <button disabled={!history.canRedo()} onClick={history.redo}>
+        Redo
+      </button>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -99,8 +128,6 @@ const history = createUndoHistory(() => {
 
 To clone only the parts of the store that changed, you can use the [`captureStoreUpdates` utility from `@solid-primitives/deep`](https://primitives.solidjs.community/package/deep#captureStoreUpdates). This is useful for large stores where you want to avoid unnecessary cloning and reconciliation.
 
-The code for this example you'll find [in the source code of the DEMO](https://github.com/solidjs-community/solid-primitives/blob/main/packages/history/dev/index.tsx).
-
 ### Observing multiple sources
 
 You can track as many signals in the `source` callback as you want. Then any updates will create a point in history for all of them.
@@ -118,11 +145,10 @@ const history = createUndoHistory(() => {
   };
 });
 
-// set them both at the same time, to only create one point in history
-batch(() => {
-  setA(1);
-  setB(1);
-});
+// Note: updates are batched by default in Solid 2.0 — both
+// changes create a single history entry
+setA(1);
+setB(1);
 ```
 
 ### Observing multiple independent sources

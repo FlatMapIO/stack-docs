@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Selection" alt="Solid Primitives Selection">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Selection&version=2.0" alt="Solid Primitives Selection">
 </p>
 
 # @solid-primitives/selection
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/selection?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/selection)
+[![size](https://img.shields.io/badge/size-926_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/selection)
 [![version](https://img.shields.io/npm/v/@solid-primitives/selection?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/selection)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitive that helps reactively reading/setting cursor position and selections both in text fields and contenteditable elements.
 
@@ -16,9 +17,48 @@ Primitive that helps reactively reading/setting cursor position and selections b
 npm install @solid-primitives/selection
 # or
 yarn add @solid-primitives/selection
+# or
+pnpm add @solid-primitives/selection
 ```
 
+**Requires**: `solid-js@^2.0.0-beta.10` and `@solidjs/web@^2.0.0-beta.10`
+
 ## Usage
+
+### createSelection
+
+Reactively reads and sets the cursor position / selection in inputs, textareas and contentEditable elements.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSelection } from "@solid-primitives/selection";
+
+function Demo() {
+  let editor!: HTMLDivElement;
+  const [selection, setSelection] = createSelection();
+  return (
+    <>
+      <div
+        ref={el => (editor = el)}
+        contenteditable
+        style={{ border: "1px solid #ccc", padding: "4px" }}
+      >
+        Hello, <b>World</b>!
+      </div>
+      <button onClick={() => setSelection([editor, 7, 12])}>Select "World"</button>
+      <button onClick={() => setSelection([editor, 13, 13])}>Cursor to end</button>
+      <button onClick={() => setSelection([null, NaN, NaN])}>Clear</button>
+      <p>
+        {selection()[0]
+          ? `${selection()[0]!.tagName.toLowerCase()}: ${selection()[1]}–${selection()[2]}`
+          : "nothing selected"}
+      </p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 The format of the getter output and setter input is `HTMLSelection`, consisting of a tuple of the node in which the selection happens and a start and end offset within the text content. The offsets count from zero, so `1` would be the second character.
 
@@ -77,10 +117,6 @@ getTextNodes(div); // [Text, Text, Text]
 ```
 
 At some point, this might move into the [utils](../utils/README.md) package if used by other primitives, but in this case, it will be re-exported not to break compatibility.
-
-### DEMO
-
-https://primitives.solidjs.community/playground/selection
 
 ## Changelog
 

@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Input%20Mask" alt="Solid Primitives Input Mask">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Input%20Mask&version=2.0" alt="Solid Primitives Input Mask">
 </p>
 
 # @solid-primitives/input-mask
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/input-mask?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/input-mask)
+[![size](https://img.shields.io/badge/size-694_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/input-mask)
 [![version](https://img.shields.io/npm/v/@solid-primitives/input-mask?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/input-mask)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-1.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitive that returns an event handler to mask the inputs of a text input element (`<input>`, `<textarea>`) when applied in `oninput` or `onchange` and set attributes to handle pattern display.
 
@@ -16,6 +17,8 @@ Primitive that returns an event handler to mask the inputs of a text input eleme
 npm install @solid-primitives/input-mask
 # or
 yarn add @solid-primitives/input-mask
+# or
+pnpm add @solid-primitives/input-mask
 ```
 
 ## Usage
@@ -26,7 +29,7 @@ For convenience reasons, the handler returns the current value, which allows you
 import {
   stringMaskToArray,
   regexMaskToFn,
-  arrayMaskToFn,
+  maskArrayToFn,
   anyMaskToFn,
   createInputMask,
   stringMaskRegExp,
@@ -35,7 +38,7 @@ import {
 // 9 = any number,
 // 0 = any number (optional),
 // a = any letter,
-// z = any letter (optional),
+// o = any letter (optional),
 // * = any alphanumeric character,
 // ? = any alphanumeric character (optional)
 // any other letter becomes a fixed placeholder
@@ -45,25 +48,24 @@ import {
 stringMaskRegExp.u = /[A-Z]/;
 const isodate = "9999-99-99";
 // array mask: RegExp to match variable parts, strings for fixed placeholders
-const meetingId = [/\d/, /\d/, /\d/, "-", /\d/, /\d/, /\d/, "-", /\d/, /\d/, /\d/]);
+const meetingId = [/\d/, /\d/, /\d/, "-", /\d/, /\d/, /\d/, "-", /\d/, /\d/, /\d/];
 // regex replacer mask: a RegExp to match parts and a function to replace them
 // with the output of a function:
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_function_as_the_replacement
 const meetingName = [
   /[^0-9a-zäöüß\-_/]|^(https?:\/\/|)(www\.|)(meet\.goto\.com|gotomeet\.me|)\/?/gi,
-  () => ""
+  () => "",
 ];
 // function mask: (value, [start, end]) => [value, [start, end]]
 const meetingIdOrName = (value, selection) =>
   (/^\d{1,3}$|^\d{2,4}-?\d{0,3}$|^\d{2,4}-?\d{2,4}-?\d{0,3}$/.test(value)
     ? anyMaskToFn(meetingId)
-    : anyMaskToFn(meetingName)
-  )(value, selection);
+    : anyMaskToFn(meetingName))(value, selection);
 
 // converting string mask to array:
 const maskArrayFromString = stringMaskToArray(maskString);
 // converting other formats to function:
-const maskFuncFromArray = arrayMaskToFn(maskArray);
+const maskFuncFromArray = maskArrayToFn(maskArray);
 const maskFuncFromRegexReplacer = regexMaskToFn(regexMask, replacerFn);
 const maskFuncFromAny = anyMaskToFn(mask);
 
@@ -75,7 +77,7 @@ const inputMask = {
   ref,
   get value() {
     return inputMask.ref?.value;
-  }
+  },
 };
 
 const dateMask = createInputMask("99/99/9999");
@@ -97,6 +99,29 @@ return (
 ```
 
 In most cases you'll want to use `onInput` and `onPaste`.
+
+### createInputMask
+
+Returns an event handler that masks the value of the input it is attached to and returns the masked value.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createInputMask } from "@solid-primitives/input-mask";
+
+function Demo() {
+  const [value, setValue] = createSignal("");
+  const mask = createInputMask("(999) 999-9999");
+  return (
+    <>
+      <input placeholder="(555) 123-4567" onInput={e => setValue(mask(e))} />
+      <p>value: {value()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ## Showing the pattern during input
 
@@ -146,6 +171,39 @@ label[data-mask-pattern]::after {
 ```
 
 As you can see, this function requires an empty label as `previousElementSibling` to the input field, which will be automatically given two attributes, `data-mask-value` and `data-mask-pattern`, which can be used to display the pattern over the input. This label must be formatted so that its content will match the text in the adjacent input; use a transparent border and padding to achieve this effect. You need not use an inline style; you can also use your favorite way to deploy the CSS (e.g. tailwind or solid-styled).
+
+### createMaskPattern
+
+Wraps an input mask handler and exposes the masked value and the remaining pattern as data attributes on the preceding label.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createInputMask, createMaskPattern } from "@solid-primitives/input-mask";
+
+const css = `
+  input, label[data-mask-value] {
+    font: 16px/1.2 monospace;
+    padding: 4px;
+    border: 1px solid #888;
+  }
+  label[data-mask-value] { position: absolute; border-color: transparent; pointer-events: none; }
+  label[data-mask-value]::before { content: attr(data-mask-value); color: transparent; }
+  label[data-mask-pattern]::after { content: attr(data-mask-pattern); opacity: 0.5; }
+`;
+
+function Demo() {
+  const handler = createMaskPattern(createInputMask("9999-99-99"), () => "YYYY-MM-DD");
+  return (
+    <div>
+      <style>{css}</style>
+      <label />
+      <input placeholder="YYYY-MM-DD" onInput={handler} />
+    </div>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ## Usage with form handling libraries
 
@@ -198,8 +256,7 @@ return <Field
       </label>
       <input
         {...field.props}
-        class="form-control"
-        classList={{ 'is-invalid': field.helpers.error }}
+        class={["form-control", { 'is-invalid': field.helpers.error }]}
         onInput={ev => (inputMask(ev), field.props.onInput.?(ev))}
       />
       <Show when={field.helpers.error}>
@@ -231,10 +288,6 @@ let useMask = false;
 const mask = createInputMask("9999-99-99");
 return <input ref={ref} onInput={e => useMask && mask(e)} onPaste={e => useMask && mask(e)} />;
 ```
-
-### DEMO
-
-Here is a [working demonstration](https://primitives.solidjs.community/playground/input-mask/) ([Source code](https://github.com/solidjs-community/solid-primitives/tree/main/packages/input-mask/dev)).
 
 ## Changelog
 

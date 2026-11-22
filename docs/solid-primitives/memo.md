@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Memo" alt="Solid Primitives Memo">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Memo&version=2.0" alt="Solid Primitives Memo">
 </p>
 
 # @solid-primitives/memo
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/memo?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/memo)
+[![size](https://img.shields.io/badge/size-855_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/memo)
 [![version](https://img.shields.io/npm/v/@solid-primitives/memo?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/memo)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-3.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Collection of custom `createMemo` primitives. They extend it's functionality while keeping the usage similar.
 
@@ -14,7 +15,6 @@ Collection of custom `createMemo` primitives. They extend it's functionality whi
 - [`createLatestMany`](#createlatestmany) - A combined memo of a list of sources, returns the value of all last updated ones.
 - [`createWritableMemo`](#createwritablememo) - Solid's `createMemo` which value can be overwritten by a setter.
 - [`createLazyMemo`](#createlazymemo) - Lazily evaluated memo. Will run the calculation only if is being listened to.
-- [`createRcMemo`](#creatercmemo) - Reference counted memo. Calculation runs only when there is at least one listener.
 - [`createPureReaction`](#createpurereaction) - A `createReaction` that runs before render _(non-batching)_.
 - [`createMemoCache`](#creatememocache) - Custom, lazily-evaluated, memo, with caching based on keys.
 - [`createReducer`](#createreducer) - Primitive for updating signal in a predictable way.
@@ -32,6 +32,27 @@ yarn add @solid-primitives/memo
 ## `createLatest`
 
 A combined memo of multiple sources, last updated source will be the value of the returned signal.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createLatest } from "@solid-primitives/memo";
+
+function Demo() {
+  const [count, setCount] = createSignal(1);
+  const [text, setText] = createSignal("hello");
+  const latest = createLatest([count, text]);
+  return (
+    <>
+      <button onClick={() => setCount(n => n + 1)}>count: {count()}</button>
+      <input value={text()} onInput={e => setText(e.currentTarget.value)} />
+      <p>last updated: {latest()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -59,6 +80,31 @@ lastUpdated(); // => 4
 
 A combined memo of multiple sources, returns the values of sources updated in the last tick.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, createSignal } from "solid-js";
+import { createLatestMany } from "@solid-primitives/memo";
+
+function Demo() {
+  const [a, setA] = createSignal(0);
+  const [b, setB] = createSignal(0);
+  const sum = createMemo(() => a() + b());
+  const updated = createLatestMany([a, b, sum]);
+  return (
+    <>
+      <button onClick={() => setA(n => n + 1)}>a++</button>
+      <button onClick={() => setB(n => n + 1)}>b++</button>
+      <p>
+        a: {a()}, b: {b()}, sum: {sum()}
+      </p>
+      <p>updated in last tick: {JSON.stringify(updated())}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 ### How to use it
 
 `createLatestMany` takes two arguments:
@@ -84,6 +130,26 @@ lastUpdated(); // => [4]
 ## `createWritableMemo`
 
 Solid's `createMemo` which value can be overwritten by a setter.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createWritableMemo } from "@solid-primitives/memo";
+
+function Demo() {
+  const [count, setCount] = createSignal(1);
+  const [result, setResult] = createWritableMemo(() => count() * 2);
+  return (
+    <>
+      <button onClick={() => setCount(n => n + 1)}>count: {count()}</button>
+      <button onClick={() => setResult(99)}>override to 99</button>
+      <p>result (count × 2, or override): {result()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -127,6 +193,30 @@ const Child: Component<{ selectedId: string }> = props => {
 
 Lazily evaluated `createMemo`. Will run the calculation only if is being listened to.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, Show } from "solid-js";
+import { createLazyMemo } from "@solid-primitives/memo";
+
+function Demo() {
+  const [count, setCount] = createSignal(1);
+  const [visible, setVisible] = createSignal(false);
+  let runs = 0; // plain counter; it updates on screen together with double()
+  const double = createLazyMemo(() => (runs++, count() * 2));
+  return (
+    <>
+      <button onClick={() => setCount(n => n + 1)}>count: {count()}</button>
+      <button onClick={() => setVisible(v => !v)}>{visible() ? "Hide" : "Show"} double</button>
+      <Show when={visible()}>
+        <p>{`double: ${double()} (calculated ${runs} times)`}</p>
+      </Show>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 It may be useful for memos that aren't being listened to all the time, to reduce performance cost of wastefull computations.
 
 ### How to use it
@@ -153,21 +243,11 @@ memo(); // T: number
 
 ### No `equals`
 
-The lazy memo, as it is implemented now, doesn't allow for setting a `equals` function like you could with normal memo. It is always set to `equals: false` as a lazy memo cannot eagerly evaluate to check if the next value is the same as the previous, it needs to always notify it's observers so they can read from it and evaluate the memo.
+`createLazyMemo` always uses `equals: false` internally. A lazy memo cannot eagerly evaluate to check equality — it needs to always notify its observers so they can pull and evaluate the new value.
 
-### Not ownerless
+### Auto-disposal and recomputation
 
-Lazy memos in Solid 2.0 will be ownerless — the reactive context of the callback will depend of the place of read, not creation.
-
-This implementation will always execute it's callback with the context of owner it was created under. So ti won't work with [Suspense](https://www.solidjs.com/docs/latest/api#<suspense>) the way you might expect — meaning that it won't activate any Suspense that is below place of creation.
-
-Although if you only need the ownerless characteristics so that the memo can be garbage-collected when not referenced, instead of waiting for owner cleanup, you can wrap it with [`runWithOwner`](https://www.solidjs.com/docs/latest/api#runwithowner) to create it without an owner:
-
-```ts
-const memo = runWithOwner(null, () => {
-  return createLazyMemo(() => /* ... */)
-})
-```
+In Solid 2.0, `createLazyMemo` is backed by a native `createMemo({ lazy: true })`. When all observers disconnect the memo auto-disposes, and the next observer that reads it triggers a fresh computation from scratch. This means the previous value is **not** retained across idle periods — `prev` will be `undefined` again after a full unsubscribe/resubscribe cycle.
 
 ### You may not need a lazy memo
 
@@ -180,71 +260,50 @@ const getDouble = (n: number) => n * 2;
 const double = createMemo(() => getDouble(count()));
 ```
 
-### Demo
-
-https://codesandbox.io/s/solid-primitives-memo-demo-3w0oz?file=/index.tsx
-
-## `createRcMemo`
-
-Reference counted `createMemo`. The memo calculation will only run when there is at least one listener.
-
-Once the number of listeners drops to zero, the internal memo will be disposed after a microtask. If a new listener is added later, the internal memo will be re-constructed.
-
-Unlike `createLazyMemo`, the internal memo's lifetime is managed by the number of listeners, and it will stop updating when there are no listeners.
-
-### How to use it
-
-It's usage is almost the same as Solid's `createMemo`. However, it doesn't need to be placed inside a reactive root, as it manages its own internal owner. If it is created inside a reactive root, it will carry the context of that root.
-
-```ts
-import { createRcMemo } from "@solid-primitives/memo";
-
-// use like a createMemo
-const double = createRcMemo(() => count() * 2);
-double(); // T: number
-```
-
-### Note on `prev` value
-
-Because the internal memo is disposed when there are no listeners, the `prev` value in the calculation function will become stale if the internal memo is reconstructed.
-
-### Server-side behavior
-
-On the server, `createRcMemo` will calculate the value lazily when first accessed and then cache it for subsequent calls.
-
 ## `createDebouncedMemo`
 
-`createDebouncedMemo` is deprecated. Please use `createSchedule` from [`@solid-primitives/schedule`](https://github.com/solidjs-community/solid-primitives/tree/main/packages/scheduled#readme) instead.
-
-```ts
-import { createSchedule, debounce } from "@solid-primitives/schedule";
-
-const scheduled = createScheduled(fn => debounce(fn, 200));
-
-const double = createMemo(p => {
-  const value = count();
-  return scheduled() ? value * 2 : p;
-}, 0);
-```
+**Removed in v2.** `createDebouncedMemo` was deprecated in v1 and has been removed. Use `createScheduled` from [`@solid-primitives/scheduled`](https://github.com/solidjs-community/solid-primitives/tree/main/packages/scheduled#readme).
 
 ## `createThrottledMemo`
 
-`createThrottledMemo` is deprecated. Please use `createSchedule` from [`@solid-primitives/schedule`](https://github.com/solidjs-community/solid-primitives/tree/main/packages/scheduled#readme) instead.
+**Removed in v2.** `createThrottledMemo` was deprecated in v1 and has been removed. Use `createScheduled` from [`@solid-primitives/scheduled`](https://github.com/solidjs-community/solid-primitives/tree/main/packages/scheduled#readme).
 
-```ts
-import { createSchedule, throttle } from "@solid-primitives/schedule";
+## `createAsyncMemo`
 
-const scheduled = createScheduled(fn => throttle(fn, 200));
-
-const double = createMemo(p => {
-  const value = count();
-  return scheduled() ? value * 2 : p;
-}, 0);
-```
+**Removed in v2.** `createAsyncMemo` was deprecated in v1 (pointing to `createResource`) and has been removed. `createResource` does not exist in Solid 2.0 either: any computation can be async — `createMemo(() => fetchThing(id()))` — and readers wrap it in `<Loading>`. Use `createProjection` for store-shaped async state.
 
 ## `createPureReaction`
 
 Solid's [`createReaction`](#https://www.solidjs.com/docs/latest/api#createreaction) that is based on pure computation _(runs before render, and is non-batching)_
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createPureReaction } from "@solid-primitives/memo";
+
+function Demo() {
+  const [count, setCount] = createSignal(0);
+  const [armed, setArmed] = createSignal(false);
+  const [hits, setHits] = createSignal(0);
+  const track = createPureReaction(() => {
+    setArmed(false);
+    setHits(n => n + 1);
+  });
+  const arm = () => {
+    track(count);
+    setArmed(true);
+  };
+  return (
+    <>
+      <button onClick={arm}>{armed() ? "Armed" : "Track count"}</button>
+      <button onClick={() => setCount(n => n + 1)}>count: {count()}</button>
+      <p>reaction fired {hits()} times (re-track after each change)</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -271,6 +330,34 @@ function createPureReaction(onInvalidate: Fn, options?: EffectOptions): (trackin
 ## `createMemoCache`
 
 Custom, lazily-evaluated, cached memo. The caching is based on a `key`, it has to be declared up-front as a reactive source, or passed to the signal access function.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createMemoCache } from "@solid-primitives/memo";
+
+function Demo() {
+  const [n, setN] = createSignal(10);
+  const computed: number[] = [];
+  const fib = createMemoCache(n, key => {
+    computed.push(key);
+    let [a, b] = [0, 1];
+    for (let i = 0; i < key; i++) [a, b] = [b, a + b];
+    return a;
+  });
+  return (
+    <>
+      {[5, 10, 20].map(k => (
+        <button onClick={() => setN(k)}>fib({k})</button>
+      ))}
+      {/* `computed` is a plain array; it re-renders because it shares this expression with fib() */}
+      <p>{`fib(${n()}) = ${fib()}, computed keys: ${computed.join(", ")}`}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### how to use it
 
@@ -343,6 +430,34 @@ type CacheOptions<Value> = MemoOptions<Value> & { size?: number };
 ## `createReducer`
 
 Primitive for updating signal in a predictable way. SolidJS equivalent of React's [useReducer](https://reactjs.org/docs/hooks-reference.html#usereducer).
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createReducer } from "@solid-primitives/memo";
+
+type Action = "increment" | "decrement" | "double" | "reset";
+
+const reducer = (count: number, action: Action) => {
+  if (action === "increment") return count + 1;
+  if (action === "decrement") return count - 1;
+  if (action === "double") return count * 2;
+  return 0;
+};
+
+function Demo() {
+  const [count, dispatch] = createReducer(reducer, 1);
+  return (
+    <>
+      <p>count: {count()}</p>
+      {(["increment", "decrement", "double", "reset"] as const).map(action => (
+        <button onClick={() => dispatch(action)}>{action}</button>
+      ))}
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### When to use it
 
@@ -420,10 +535,6 @@ You need to convert that to the following format:
 ```ts
 const [fibonacci, nextFibonacci] = createReducer(nextFib, fib(1));
 ```
-
-### Demo
-
-https://codesandbox.io/s/solid-primitives-reducer-demo-7nrfs2?file=/index.tsx
 
 ## Changelog
 

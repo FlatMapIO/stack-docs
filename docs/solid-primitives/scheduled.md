@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=scheduled" alt="Solid Primitives Scheduled">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=scheduled&version=2.0" alt="Solid Primitives Scheduled">
 </p>
 
 # @solid-primitives/scheduled
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/scheduled?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/scheduled)
+[![size](https://img.shields.io/badge/size-671_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/scheduled)
 [![version](https://img.shields.io/npm/v/@solid-primitives/scheduled?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/scheduled)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-2.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitives for creating scheduled — throttled or debounced — callbacks.
 
@@ -23,11 +24,33 @@ Primitives for creating scheduled — throttled or debounced — callbacks.
 npm install @solid-primitives/scheduled
 # or
 yarn add @solid-primitives/scheduled
+# or
+pnpm add @solid-primitives/scheduled
 ```
 
 ## `debounce`
 
 Creates a callback that is debounced and cancellable. The debounced callback is called on **trailing** edge.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { debounce } from "@solid-primitives/scheduled";
+
+function Demo() {
+  const [value, setValue] = createSignal("");
+  const update = debounce((text: string) => setValue(text), 500);
+  return (
+    <>
+      <input placeholder="Type something…" onInput={e => update(e.currentTarget.value)} />
+      <button onClick={() => update.clear()}>Cancel</button>
+      <p>debounced: {value()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 The timeout will be automatically cleared on root dispose.
 
@@ -45,6 +68,35 @@ trigger.clear(); // clears a timeout in progress
 
 Creates a callback that is throttled and cancellable. The throttled callback is called on **trailing** edge.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { throttle } from "@solid-primitives/scheduled";
+
+function Demo() {
+  const [clicks, setClicks] = createSignal(0);
+  const [fires, setFires] = createSignal(0);
+  const trigger = throttle(() => setFires(n => n + 1), 1000);
+  return (
+    <>
+      <button
+        onClick={() => {
+          setClicks(n => n + 1);
+          trigger();
+        }}
+      >
+        Click rapidly
+      </button>
+      <p>
+        clicks: {clicks()} / callback fires: {fires()}
+      </p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 The timeout will be automatically cleared on root dispose.
 
 ### How to use it
@@ -60,6 +112,37 @@ trigger.clear(); // clears a timeout in progress
 ## `scheduleIdle`
 
 Creates a callback throttled using `window.requestIdleCallback()`. ([MDN reference](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback))
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { scheduleIdle } from "@solid-primitives/scheduled";
+
+function Demo() {
+  const [moves, setMoves] = createSignal(0);
+  const [idleRuns, setIdleRuns] = createSignal(0);
+  const [pos, setPos] = createSignal("");
+  const update = scheduleIdle((x: number, y: number) => {
+    setIdleRuns(n => n + 1);
+    setPos(`${x}, ${y}`);
+  }, 250);
+  return (
+    <div
+      style={{ height: "150px", border: "1px solid gray" }}
+      onPointerMove={e => {
+        setMoves(n => n + 1);
+        update(e.clientX, e.clientY);
+      }}
+    >
+      <p>pointer moves: {moves()}</p>
+      <p>idle updates: {idleRuns()}</p>
+      <p>last idle position: {pos()}</p>
+    </div>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 The throttled callback is called on **trailing** edge.
 
@@ -85,6 +168,32 @@ trigger.clear(); // clears a timeout in progress
 
 Creates a scheduled and cancellable callback that will be called on **leading** edge.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js";
+import { leading, debounce } from "@solid-primitives/scheduled";
+
+function Demo() {
+  const [log, setLog] = createSignal<string[]>([]);
+  const trigger = leading(
+    debounce,
+    () => setLog(l => [new Date().toLocaleTimeString(), ...l].slice(0, 5)),
+    1000,
+  );
+  return (
+    <>
+      <button onClick={() => trigger()}>Click rapidly</button>
+      <p>Fires on the first click, then again only after 1s of no clicks.</p>
+      <ul>
+        <For each={log()}>{t => <li>{t}</li>}</For>
+      </ul>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 The timeout will be automatically cleared on root dispose.
 
 ### How to use it
@@ -108,6 +217,32 @@ trigger.clear(); // clears a timeout in progress
 ## `leadingAndTrailing`
 
 Creates a scheduled and cancellable callback that will be called on **leading** edge for the first call, and **trailing** edge thereafter.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js";
+import { leadingAndTrailing, throttle } from "@solid-primitives/scheduled";
+
+function Demo() {
+  const [log, setLog] = createSignal<string[]>([]);
+  const trigger = leadingAndTrailing(
+    throttle,
+    (n: number) => setLog(l => [`click #${n}`, ...l].slice(0, 5)),
+    1000,
+  );
+  let clicks = 0;
+  return (
+    <>
+      <button onClick={() => trigger(++clicks)}>Click rapidly</button>
+      <ul>
+        <For each={log()}>{t => <li>{t}</li>}</For>
+      </ul>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 The timeout will be automatically cleared on root dispose.
 
@@ -133,6 +268,30 @@ trigger.clear(); // clears a timeout in progress
 
 Creates a signal used for scheduling execution of solid computations by tracking.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, createSignal } from "solid-js";
+import { createScheduled, debounce } from "@solid-primitives/scheduled";
+
+function Demo() {
+  const [count, setCount] = createSignal(0);
+  const scheduled = createScheduled(fn => debounce(fn, 800));
+  const debouncedCount = createMemo((prev?: number) => {
+    const value = count();
+    return scheduled() ? value : (prev ?? 0);
+  });
+  return (
+    <>
+      <button onClick={() => setCount(n => n + 1)}>Increment</button>
+      <p>count: {count()}</p>
+      <p>debounced count: {debouncedCount()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 ### How to use it
 
 `createScheduled` takes only one parameter - a `schedule` function. This function is called with a callback that should be scheduled. It should return a function for triggering the timeout.
@@ -157,14 +316,20 @@ const scheduled = createScheduled(fn => debounce(fn, 1000));
 
 const [count, setCount] = createSignal(0);
 
-createEffect(() => {
-  // track source signal
-  const value = count();
-  // track the debounced signal and check if it's dirty
-  if (scheduled()) {
-    console.log("count", value);
-  }
-});
+// In Solid 2.0, use the two-arg createEffect: compute (tracked) + apply (side effects)
+createEffect(
+  () => {
+    // compute: track both source signal and the scheduled signal
+    const value = count();
+    const dirty = scheduled();
+    return { value, dirty };
+  },
+  ({ value, dirty }) => {
+    if (dirty) {
+      console.log("count", value);
+    }
+  },
+);
 
 // or with createMemo
 const debouncedCount = createMemo((p: number = 0) => {
@@ -199,8 +364,6 @@ BOTTOM: called user callback
 5. █                █
 6. █      █         █
 ```
-
-[**Interactive DEMO of the schematic above**](https://primitives.solidjs.community/playground/scheduled)
 
 ## Changelog
 

@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Keyed" alt="Solid Primitives Keyed">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Keyed&version=2.0" alt="Solid Primitives Keyed">
 </p>
 
 # @solid-primitives/keyed
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/keyed?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/keyed)
+[![size](https://img.shields.io/badge/size-988_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/keyed)
 [![version](https://img.shields.io/npm/v/@solid-primitives/keyed?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/keyed)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-3.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Control Flow primitives and components that require specifying explicit keys to identify or rerender elements.
 
@@ -23,11 +24,51 @@ Control Flow primitives and components that require specifying explicit keys to 
 npm install @solid-primitives/keyed
 # or
 yarn add @solid-primitives/keyed
+# or
+pnpm add @solid-primitives/keyed
 ```
 
 ## `keyArray`
 
 Reactively maps an array by specified key with a callback function - underlying helper for the [`<Key>`](#key) control flow.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, createSignal } from "solid-js";
+import { keyArray } from "@solid-primitives/keyed";
+
+type Todo = { id: number; title: string };
+
+function Demo() {
+  let nextId = 3;
+  const [todos, setTodos] = createSignal<Todo[]>([
+    { id: 1, title: "Read" },
+    { id: 2, title: "Write" },
+  ]);
+  const rows = createMemo(
+    keyArray(
+      todos,
+      todo => todo.id,
+      (todo, index) => (
+        <li>
+          #{index()} {todo().title} <input placeholder="note (kept on reorder)" />
+        </li>
+      ),
+    ),
+  );
+  return (
+    <>
+      <button onClick={() => setTodos(t => [...t].reverse())}>Reverse</button>
+      <button onClick={() => setTodos(t => [{ id: nextId, title: `Task ${nextId++}` }, ...t])}>
+        Add
+      </button>
+      <ul>{rows()}</ul>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -51,13 +92,9 @@ const mapped = keyArray(
   source,
   model => model.id,
   (model, index) => {
-    const [name, setName] = createSignal(model().name);
-    const [description, setDescription] = createSignal(model().description);
-
-    createComputed(() => {
-      setName(model().name);
-      setDescription(model().description);
-    });
+    // writable derived signals: follow the model, and can still be overridden locally
+    const [name, setName] = createSignal(() => model().name);
+    const [description, setDescription] = createSignal(() => model().description);
 
     return {
       id: model.id,
@@ -84,6 +121,38 @@ Notice that both the value and index arguments are signals. Items are identified
 Creates a list of elements by mapping items by provided key. Similar to Solid's `<For>` and `<Index>`, but here, both value and index arguments are signals.
 
 But changing the value does not rerender the element, only where the value is being used.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { Key } from "@solid-primitives/keyed";
+
+function Demo() {
+  const [items, setItems] = createSignal([
+    { id: 1, name: "Alpha" },
+    { id: 2, name: "Beta" },
+    { id: 3, name: "Gamma" },
+  ]);
+  return (
+    <>
+      <button onClick={() => setItems(i => [...i].reverse())}>Reverse</button>
+      <Key each={items()} by="id" fallback={<p>No items</p>}>
+        {(item, index) => {
+          const [clicks, setClicks] = createSignal(0);
+          return (
+            <div>
+              {index()}. {item().name}{" "}
+              <button onClick={() => setClicks(c => c + 1)}>clicks: {clicks()}</button>
+            </div>
+          );
+        }}
+      </Key>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -121,13 +190,40 @@ Second argument of the map function is an index signal.
 </Key>
 ```
 
-### Demo
-
-https://codesandbox.io/s/solid-primitives-keyed-key-demo-gh7gd?file=/index.tsx
-
 ## `<Entries>`
 
 Creates a list of elements by mapping object entries. Similar to Solid's `<For>` and `<Index>`, but here, render function takes three arguments, and both value and index arguments are signals.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { Entries } from "@solid-primitives/keyed";
+
+function Demo() {
+  const [scores, setScores] = createSignal<Record<string, number>>({ Alice: 87, Bob: 42 });
+  const randomize = () =>
+    setScores(s =>
+      Object.fromEntries(Object.keys(s).map(k => [k, Math.round(Math.random() * 100)])),
+    );
+  return (
+    <>
+      <button onClick={randomize}>Randomize</button>
+      <button onClick={() => setScores(s => ({ ...s, [`P${Object.keys(s).length + 1}`]: 50 }))}>
+        Add player
+      </button>
+      <Entries of={scores()} fallback={<p>No players</p>}>
+        {(name, score, index) => (
+          <div>
+            {index()}. {name}: {score()}
+          </div>
+        )}
+      </Entries>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -160,6 +256,37 @@ Third argument of the map function is an index signal.
 ## `<MapEntries>`
 
 Creates a list of elements by mapping Map entries. Similar to Solid's `<For>` and `<Index>`, but here, render function takes three arguments, and both value and index arguments are signals.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { MapEntries } from "@solid-primitives/keyed";
+
+function Demo() {
+  const [stock, setStock] = createSignal(
+    new Map([
+      ["apples", 3],
+      ["pears", 5],
+    ]),
+  );
+  const restock = (fruit: string) => setStock(m => new Map(m).set(fruit, (m.get(fruit) ?? 0) + 1));
+  return (
+    <>
+      <button onClick={() => restock("apples")}>+1 apples</button>
+      <button onClick={() => restock("plums")}>+1 plums</button>
+      <MapEntries of={stock()} fallback={<p>Empty</p>}>
+        {(fruit, count, index) => (
+          <div>
+            {index()}. {fruit}: {count()}
+          </div>
+        )}
+      </MapEntries>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -196,6 +323,40 @@ Third argument of the map function is an index signal.
 ## `<SetValues>`
 
 Creates a list of elements by mapping Set values. Similar to Solid's `<For>` and `<Index>`, but here, render function takes two arguments, the value and the index argument as a signal.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js";
+import { SetValues } from "@solid-primitives/keyed";
+
+const TAGS = ["solid", "typescript", "vite", "vitest"];
+
+function Demo() {
+  const [selected, setSelected] = createSignal(new Set(["solid"]));
+  const toggle = (tag: string) =>
+    setSelected(s => {
+      const next = new Set(s);
+      if (!next.delete(tag)) next.add(tag);
+      return next;
+    });
+  return (
+    <>
+      <For each={TAGS}>{tag => <button onClick={() => toggle(tag)}>{tag}</button>}</For>
+      <ul>
+        <SetValues of={selected()} fallback={<li>none</li>}>
+          {(tag, index) => (
+            <li>
+              {index()}. {tag}
+            </li>
+          )}
+        </SetValues>
+      </ul>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -277,10 +438,6 @@ You can treat `on` prop like sources argument of the Solid's `on` helper, and th
   </Rerun>
 </Transition>
 ```
-
-### DEMO
-
-https://codesandbox.io/s/solid-primitives-keyed-rerun-demo-14vjr?file=/index.tsx
 
 ## Changelog
 

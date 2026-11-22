@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=marker" alt="Solid Primitives marker">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=marker&version=2.0" alt="Solid Primitives marker">
 </p>
 
 # @solid-primitives/marker
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/marker?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/marker)
+[![size](https://img.shields.io/badge/size-510_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/marker)
 [![version](https://img.shields.io/npm/v/@solid-primitives/marker?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/marker)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-1.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 A reactive primitive for marking parts of a string that match a regular expression. Useful for highlighting search results.
 
@@ -18,6 +19,34 @@ npm install @solid-primitives/marker
 yarn add @solid-primitives/marker
 # or
 pnpm add @solid-primitives/marker
+```
+
+Requires `solid-js` `^2.0.0-beta.10`.
+
+## createMarker
+
+Creates a function that splits a string into plain text and mapped regex matches.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, createSignal } from "solid-js";
+import { createMarker, makeSearchRegex } from "@solid-primitives/marker";
+
+const TEXT = "The quick brown fox jumps over the lazy dog.";
+
+function Demo() {
+  const [search, setSearch] = createSignal("fox dog");
+  const regex = createMemo(() => makeSearchRegex(search()));
+  const highlight = createMarker(text => <mark>{text()}</mark>);
+  return (
+    <>
+      <input value={search()} onInput={e => setSearch(e.currentTarget.value)} />
+      <p>{highlight(TEXT, regex())}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
 ```
 
 ## How to use it
@@ -42,20 +71,24 @@ const highlight = createMarker(matchedText => {
 
 The `mapMatch` callback is **not** reactive. The value returned by it is cached and reused between marker calls. This is useful for performance reasons, but it also means that the callback should handle the matched text as an accessor.
 
-It behaves similarly to the `mapFn` param of `indexArray`, where the returned element is reused for different values.
+It behaves similarly to the `mapFn` param of `mapArray`, where the returned element is reused for different values.
 
 Any computations created in that callback will be disposed when `createMarker` gets disposed, not on each marker call, because the results are cached between calls.
 
 ```tsx
 const mark = createMarker(text => {
   // you can safely create computations here
-  createEffect(() => {
-    console.log(text());
-  });
+  createEffect(
+    () => text(),
+    t => console.log(t),
+  );
 
   return <mark>{text()}</mark>;
 });
 ```
+
+> **Note:** In Solid 2.0, `createEffect` requires a split `(compute, apply)` signature.
+> Reading `text()` in JSX is reactive — it updates automatically when the match text changes.
 
 ## Caching
 
@@ -100,10 +133,6 @@ Regex returned by `makeSearchRegex` will:
 - escape all regex special characters (only words can be matched)
 - trim the searched text
 - match multiple words independently
-
-## Demo
-
-[Deployed example](https://primitives.solidjs.community/playground/marker) | [Source code](https://github.com/solidjs-community/solid-primitives/tree/main/packages/marker/dev)
 
 ## Changelog
 

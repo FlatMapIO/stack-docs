@@ -1,12 +1,16 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=resource" alt="Solid Primitives resource">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=resource&version=2.0" alt="Solid Primitives resource">
 </p>
 
 # @solid-primitives/resource
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/resource?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/resource)
+[![size](https://img.shields.io/badge/size-1.05_kB-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/resource)
 [![version](https://img.shields.io/npm/v/@solid-primitives/resource?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/resource)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
+
+> [!TIP]
+> `solid-js@>=2.0.0` no longer uses resources. You can find most of these helpers for the new version in the `@solid-primitives/async` package.
 
 A collection of composable primitives to augment [`createResource`](https://www.solidjs.com/docs/latest/api#createresource)
 
@@ -254,11 +258,6 @@ This is already covered in [@solidjs/router](https://github.com/solidjs/solid-ro
 #### Polling
 
 Just use an interval with refetch; ideally, also use [`makeAbortable`](#makeabortable).
-
-## Demo
-
-You may view a working example of our resource primitives here:
-https://primitives.solidjs.community/playground/resource/
 
 ## Changelog
 

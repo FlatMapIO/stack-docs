@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=masonry" alt="Solid Primitives masonry">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=masonry&version=2.0" alt="Solid Primitives masonry">
 </p>
 
 # @solid-primitives/masonry
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/masonry?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/masonry)
+[![size](https://img.shields.io/badge/size-637_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/masonry)
 [![version](https://img.shields.io/npm/v/@solid-primitives/masonry?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/masonry)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitives for creating a reactive masonry layout.
 
@@ -25,6 +26,47 @@ pnpm add @solid-primitives/masonry
 ## `createMasonry`
 
 Calculates reactive masonry layout data from a reactive source array.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createMasonry } from "@solid-primitives/masonry";
+
+function Demo() {
+  const [items, setItems] = createSignal([3, 1, 2, 4, 1, 3, 2, 1]);
+  const [columns, setColumns] = createSignal(3);
+  const masonry = createMasonry({
+    source: items,
+    columns,
+    mapHeight: n => n * 30,
+    mapElement: data => (
+      <div
+        style={{
+          height: `${data.height()}px`,
+          "margin-bottom": `${data.margin()}px`,
+          order: data.order(),
+          width: `${100 / columns()}%`,
+          background: `hsl(${data.column() * 90}, 60%, 70%)`,
+        }}
+      >
+        {data.source}
+      </div>
+    ),
+  });
+  const add = () => setItems(a => [...a, Math.ceil(Math.random() * 4)]);
+  return (
+    <>
+      <button onClick={add}>Add item</button>
+      <button onClick={() => setColumns(c => (c === 3 ? 2 : 3))}>Columns: {columns()}</button>
+      <div style={{ display: "flex", "flex-flow": "column wrap", height: `${masonry.height()}px` }}>
+        {masonry()}
+      </div>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 It splits the items into columns and calculates the order based on the height of each item.
 
@@ -47,7 +89,7 @@ to force the items to wrap.
 - `mapHeight` - A function that maps the source item to a numeric height value.
 
   This function is not reactive, it will be called only once for each item. The value may relate to any unit of your choosing.
-  To provede a reactice height, return an accessor.
+  To provide a reactive height, return an accessor.
 
 - `mapElement` - A function that maps the source item to an element to render.
 
@@ -225,10 +267,6 @@ const masonry = createMasonry({
   },
 });
 ```
-
-## Demo
-
-[Deployed example](https://primitives.solidjs.community/playground/masonry) | [Source code](https://github.com/solidjs-community/solid-primitives/tree/main/packages/masonry/dev)
 
 ## Changelog
 

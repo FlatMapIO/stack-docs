@@ -1,11 +1,12 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=JSX%20Tokenizer" alt="Solid Primitives JSX Tokenizer">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=JSX%20Tokenizer&version=2.0" alt="Solid Primitives JSX Tokenizer">
 </p>
 
 # @solid-primitives/jsx-tokenizer
 
 [![version](https://img.shields.io/npm/v/@solid-primitives/jsx-tokenizer?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/jsx-tokenizer)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-2.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 A set of primitives that help safely pass data through JSX to the parent component using [token components](#createtoken).
 
@@ -13,6 +14,7 @@ This pattern is very useful when you want to use JSX to create a declarative API
 
 - [`createTokenizer`](#createtokenizer) — Creates a JSX Tokenizer that can be used to create multiple token components with the same id.
 - [`createToken`](#createtoken) — Creates a token component for passing custom data through JSX structure.
+- [`createObjectToken`](#createobjecttoken) — Creates a token component whose tokens survive Solid's `children()` helper and context providers.
 - [`resolveTokens`](#resolvetokens) — Resolves passed JSX structure, searching for tokens with the given tokenizer id.
 - [`isToken`](#istoken) — Checks if passed value is a token created by the corresponding jsx-tokenizer.
 
@@ -29,6 +31,56 @@ yarn add @solid-primitives/jsx-tokenizer
 ## `createTokenizer`
 
 Creates a JSX Tokenizer that can be used to create multiple token components with the same id and resolve their data from the JSX Element structure.
+
+```tsx repl
+import { render, type JSX } from "@solidjs/web";
+import { createSignal, For, Show } from "solid-js";
+import { createTokenizer, createToken, resolveTokens } from "@solid-primitives/jsx-tokenizer";
+
+type Food = { kind: "fruit" | "veg"; name: string };
+const FoodTokenizer = createTokenizer<Food>({ name: "food" });
+const Fruit = createToken(FoodTokenizer, (props: { name: string }) => ({
+  kind: "fruit",
+  name: props.name,
+}));
+const Veg = createToken(FoodTokenizer, (props: { name: string }) => ({
+  kind: "veg",
+  name: props.name,
+}));
+
+function Basket(props: { children: JSX.Element }) {
+  const tokens = resolveTokens(FoodTokenizer, () => props.children);
+  return (
+    <ul>
+      <For each={tokens()}>
+        {token => (
+          <li>
+            {token.data.kind}: {token.data.name}
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+function Demo() {
+  const [more, setMore] = createSignal(false);
+  return (
+    <>
+      <button onClick={() => setMore(m => !m)}>{more() ? "Remove" : "Add"} carrot</button>
+      <Basket>
+        <Fruit name="apple" />
+        <Veg name="leek" />
+        <Show when={more()}>
+          <Veg name="carrot" />
+        </Show>
+      </Basket>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -66,6 +118,40 @@ function ParentComponent(props) {
 ## `createToken`
 
 Creates a token component for passing custom data through JSX structure.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js";
+import { createToken, resolveTokens } from "@solid-primitives/jsx-tokenizer";
+
+// no tokenizer passed: the token component is its own tokenizer
+const Crumb = createToken(
+  (props: { label: string }) => props.label,
+  props => <em>{props.label}</em>, // fallback when rendered outside resolveTokens
+);
+
+function Demo() {
+  const [path, setPath] = createSignal(["Home", "Docs"]);
+  const crumbs = resolveTokens(Crumb, () => (
+    <For each={path()}>{label => <Crumb label={label} />}</For>
+  ));
+  return (
+    <>
+      <button onClick={() => setPath(p => [...p, `Page ${p.length}`])}>Go deeper</button>
+      <p>
+        {crumbs()
+          .map(token => token.data)
+          .join(" / ")}
+      </p>
+      <p>
+        Rendered directly: <Crumb label="fallback" />
+      </p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 The token component can be used as a normal component in JSX.
 
@@ -124,7 +210,7 @@ function Tabs<T>(props: { children: (Tab: Component<{ value: T }>) => JSX.Elemen
   return (
     <ul>
       <For each={tokens()}>
-        {token => <li classList={{ active: token.data === props.active }}>{token.data}</li>}
+        {token => <li class={{ active: token.data === props.active }}>{token.data}</li>}
       </For>
     </ul>
   );
@@ -141,9 +227,134 @@ function Tabs<T>(props: { children: (Tab: Component<{ value: T }>) => JSX.Elemen
 </Tabs>;
 ```
 
+## `createObjectToken`
+
+Creates a token component like [`createToken`](#createtoken), but the token element is a plain `{ data }` object instead of a function.
+
+```tsx repl
+import { render, type JSX } from "@solidjs/web";
+import { children, createContext, createSignal, For, useContext } from "solid-js";
+import { createObjectToken, resolveTokens } from "@solid-primitives/jsx-tokenizer";
+
+const Prefix = createContext("-");
+// tokenData runs under the token's JSX owner, so it can read contexts
+const Item = createObjectToken(
+  (props: { label: string }) => `${useContext(Prefix)} ${props.label}`,
+);
+
+function List(props: { children: JSX.Element }) {
+  // object tokens survive children() (and context providers) untouched
+  const resolved = children(() => props.children);
+  const tokens = resolveTokens(Item, resolved);
+  return (
+    <ul>
+      <For each={tokens()}>{token => <li>{token.data}</li>}</For>
+    </ul>
+  );
+}
+
+function Demo() {
+  const [count, setCount] = createSignal(2);
+  return (
+    <>
+      <button onClick={() => setCount(c => c + 1)}>Add item</button>
+      <List>
+        <Prefix value="*">
+          <For each={Array.from({ length: count() }, (_, i) => i + 1)}>
+            {n => <Item label={`item ${n}`} />}
+          </For>
+        </Prefix>
+      </List>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
+Tokens created by `createToken` are functions, so anything that resolves children before you do — Solid's `children()` helper, a context provider, a transition group — calls them as if they were elements (rendering their fallback, or nothing with a warning) and they can't be found by `resolveTokens` anymore. Object tokens aren't functions, so they pass through that resolution untouched and can still be parsed afterwards.
+
+It takes the same `tokenizer` and `tokenData` parameters as `createToken`, but no `render` fallback. Both kinds of tokens can share a tokenizer and are resolved by the same `resolveTokens` and `isToken` calls.
+
+```ts
+// Type
+function createObjectToken<TProps extends object, TData>(
+  tokenizer: JSXTokenizer<TData>,
+  tokenData: (props: TProps) => TData,
+): TokenComponent<TProps, TData>;
+function createObjectToken<TData extends object>(tokenizer?: JSXTokenizer<TData>): TokenComponent<TData>;
+function createObjectToken<TProps extends object, TData>(
+  tokenData: (props: TProps) => TData,
+): TokenComponent<TProps, TData>;
+
+// Example
+import { createObjectToken, resolveTokens } from "@solid-primitives/jsx-tokenizer";
+import { children } from "solid-js";
+
+const Item = createObjectToken((props: { label: string }) => ({ label: props.label }));
+
+function List(props: { children: JSX.Element }) {
+  // children() (or a context provider) keeps object tokens as they are
+  const resolved = children(() => props.children);
+  const tokens = resolveTokens(Item, resolved);
+  return (
+    <ul>
+      <For each={tokens()}>{token => <li>{token.data.label}</li>}</For>
+    </ul>
+  );
+}
+
+<List>
+  <ThemeContext value="dark">
+    <Item label="a" />
+    <Item label="b" />
+  </ThemeContext>
+</List>;
+```
+
+The `tokenData` function runs when the token component is created, under its JSX owner, so it can read contexts provided between the parent and the token.
+
+> **Note:** object tokens can't be rendered. Never insert them into JSX (e.g. `<>{tokens()}</>`) — a lone object token is skipped with an `UNRECOGNIZED_INSERT_VALUE` warning in development, but an object token mixed with other elements makes the DOM insertion throw. Use `createToken` with a `render` fallback if the tokens need to be renderable.
+
 ## `resolveTokens`
 
 A function similar to Solid's [`children()`](https://www.solidjs.com/docs/latest#children). Resolves passed JSX structure, searching for tokens with the given tokenizer id.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, Show } from "solid-js";
+import { createToken, resolveTokens } from "@solid-primitives/jsx-tokenizer";
+
+const Action = createToken((props: { label: string }) => props.label);
+const Divider = createToken(() => "---");
+
+function Demo() {
+  const [admin, setAdmin] = createSignal(false);
+  // resolve two token families in one pass, without rendering the children
+  const tokens = resolveTokens([Action, Divider], () => (
+    <>
+      <Action label="Open" />
+      <Action label="Save" />
+      <Show when={admin()}>
+        <Divider />
+        <Action label="Delete" />
+      </Show>
+    </>
+  ));
+  return (
+    <>
+      <button onClick={() => setAdmin(a => !a)}>Toggle admin</button>
+      <pre>
+        {tokens()
+          .map(token => token.data)
+          .join("\n")}
+      </pre>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -163,13 +374,14 @@ import { resolveTokens } from "@solid-primitives/jsx-tokenizer";
 
 const tokens = resolveTokens(tokenizer, () => props.children);
 
-createEffect(() => {
-  tokens().forEach(token => {
+createEffect(
+  () => tokens(),
+  tokens => {
     // token is a function that returns the JSX Element fallback
     // token.data is the data returned by the tokenData function
-    console.log(token.data);
-  });
-});
+    tokens.forEach(token => console.log(token.data));
+  },
+);
 
 // the return value of resolveTokens can be used in JSX (will render the fallback JSX Elements)
 return <>{els()}</>;
@@ -188,17 +400,20 @@ const els = resolveTokens(tokenizer, () => props.children, {
   includeJSXElements: true,
 });
 
-createEffect(() => {
-  els().forEach(el => {
-    if (!isToken(tokenizer, el)) {
-      // el is a normal JSX Element
-      return;
-    }
-    // token is a function that returns the JSX Element fallback
-    // token.data is the data returned by the tokenData function
-    console.log(token.data);
-  });
-});
+createEffect(
+  () => els(),
+  els => {
+    els.forEach(el => {
+      if (!isToken(tokenizer, el)) {
+        // el is a normal JSX Element
+        return;
+      }
+      // token is a function that returns the JSX Element fallback
+      // token.data is the data returned by the tokenData function
+      console.log(el.data);
+    });
+  },
+);
 
 // the return value of resolveTokens can be used in JSX
 return <>{els()}</>;
@@ -221,7 +436,7 @@ Since `resolveTokens` is eagerly resolving the JSX structure, if you want to pro
 ```tsx
 function ParentComponent(props) {
   return (
-    <MyContext.Provider value={{} /* some value */}>
+    <MyContext value={{} /* some value */}>
       {untrack(() => {
         const tokens = resolveTokens(tokenizer, () => props.children);
 
@@ -229,7 +444,7 @@ function ParentComponent(props) {
 
         return <>{tokens()}</>;
       })}
-    </MyContext.Provider>
+    </MyContext>
   );
 }
 ```
@@ -243,13 +458,13 @@ For example, [`@solidjs/router`](https://github.com/solidjs/solid-router) which 
 function App() {
   return (
     <Routes>
-      <MyContext.Provider value={{} /* some value */}>
+      <MyContext value={{} /* some value */}>
         {/*
           <Route> component prop is not rendered immediately, it is rendered within <Routes>
           as later time, so the context will not be available in Home component
         */}
         <Route path="/" component={Home} />
-      </MyContext.Provider>
+      </MyContext>
     </Routes>
   );
 }
@@ -262,11 +477,11 @@ function Home() {
 // do this instead
 function App() {
   return (
-    <MyContext.Provider value={{} /* some value */}>
+    <MyContext value={{} /* some value */}>
       <Routes>
         <Route path="/" component={Home} />
       </Routes>
-    </MyContext.Provider>
+    </MyContext>
   );
 }
 ```
@@ -274,6 +489,39 @@ function App() {
 ## `isToken`
 
 A function to validate if a value is a token created by the corresponding jsx-tokenizer.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js";
+import { createToken, isToken, resolveTokens } from "@solid-primitives/jsx-tokenizer";
+
+const Note = createToken((props: { text: string }) => props.text);
+
+function Demo() {
+  const [notes, setNotes] = createSignal(["first"]);
+  const items = resolveTokens(
+    Note,
+    () => (
+      <>
+        <p>Plain paragraph</p>
+        <For each={notes()}>{text => <Note text={text} />}</For>
+        <p>Another paragraph</p>
+      </>
+    ),
+    { includeJSXElements: true },
+  );
+  return (
+    <>
+      <button onClick={() => setNotes(ns => [...ns, `note ${ns.length + 1}`])}>Add note</button>
+      <For each={items()}>
+        {item => (isToken(Note, item) ? <strong>Token: {item.data}</strong> : <>{item}</>)}
+      </For>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -290,10 +538,6 @@ token; // token is typed as UnionOfAcceptedTokens
 ```tsx
 isToken([tokenizer1, tokenizer2, MyTokenComponent], token);
 ```
-
-## Demo
-
-[Live Example](https://primitives.solidjs.community/playground/jsx-tokenizer) | [Source Code](./dev/index.tsx)
 
 ## Changelog
 

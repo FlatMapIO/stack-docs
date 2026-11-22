@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=platform" alt="Solid Primitives platform">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=platform&version=2.0" alt="Solid Primitives platform">
 </p>
 
 # @solid-primitives/platform
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/platform?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/platform)
+[![size](https://img.shields.io/badge/size-603_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/platform)
 [![version](https://img.shields.io/npm/v/@solid-primitives/platform?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/platform)
-[![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-1.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 A set of const boolean variables identifying device and browser type.
 
@@ -19,6 +20,8 @@ pnpm add @solid-primitives/platform
 # or
 yarn add @solid-primitives/platform
 ```
+
+> **Note:** Requires Solid.js v2 (`solid-js@^2.0.0-beta.10`) and `@solidjs/web@^2.0.0-beta.10`.
 
 ## How to use it
 
@@ -39,6 +42,41 @@ if (isWebKit) {
 > **Note:** On the server, all variables will be `false`.
 
 ## List of variables
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js";
+// namespace import only to list every flag; import named flags in real code
+import * as platform from "@solid-primitives/platform";
+
+function Demo() {
+  const [onlyTrue, setOnlyTrue] = createSignal(false);
+  const flags = () => Object.entries(platform).filter(([, value]) => !onlyTrue() || value);
+  return (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={onlyTrue()}
+          onChange={e => setOnlyTrue(e.currentTarget.checked)}
+        />
+        only show true
+      </label>
+      <ul>
+        <For each={flags()}>
+          {([name, value]) => (
+            <li>
+              {name}: <strong>{String(value)}</strong>
+            </li>
+          )}
+        </For>
+      </ul>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### Device
 

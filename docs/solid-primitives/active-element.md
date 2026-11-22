@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Active%20Element" alt="Solid Primitives Active Element">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Active%20Element&version=2.0" alt="Solid Primitives Active Element">
 </p>
 
 # @solid-primitives/active-element
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/active-element?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/active-element)
+[![size](https://img.shields.io/badge/size-552_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/active-element)
 [![size](https://img.shields.io/npm/v/@solid-primitives/active-element?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/active-element)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-3.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 ##### Non-reactive primitives:
 
@@ -28,6 +29,8 @@
 npm install @solid-primitives/active-element
 # or
 yarn add @solid-primitives/active-element
+# or
+pnpm add @solid-primitives/active-element
 ```
 
 ## `makeActiveElementListener`
@@ -82,6 +85,29 @@ function makeFocusListener(
 
 Provides reactive signal of `document.activeElement`. Check which element is currently focused.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createActiveElement } from "@solid-primitives/active-element";
+
+function Demo() {
+  const activeEl = createActiveElement();
+  const label = () => {
+    const el = activeEl();
+    return el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}` : "none";
+  };
+  return (
+    <>
+      <input id="first" placeholder="First name" />
+      <input id="last" placeholder="Last name" />
+      <button id="action">Button (Tab to it in Safari)</button>
+      <p>active element: {label()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 #### How to use it
 
 ```ts
@@ -133,22 +159,18 @@ function createFocusSignal(target: MaybeAccessor<Element>): Accessor<boolean>;
 
 ## `focus`
 
-A directive that notifies you when the element becomes active or inactive.
+A ref factory that notifies you when the element becomes active or inactive.
 
 ```tsx
 const [active, setActive] = createSignal(false)
-<input use:focus={setActive} />
+<input ref={focus(setActive)} />
 ```
 
 #### Definition
 
 ```ts
-Directive<(isActive: boolean) => void>;
+function focus(callback: (isActive: boolean) => void): (target: Element) => void;
 ```
-
-## Demo
-
-https://codesandbox.io/s/solid-primitives-active-element-q4kul?file=/index.tsx
 
 ## Changelog
 

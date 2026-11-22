@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=transition" alt="Solid Primitives transition">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=transition&version=2.0" alt="Solid Primitives transition">
 </p>
 
 # @solid-primitives/transition-group
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/transition-group?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/transition-group)
+[![size](https://img.shields.io/badge/size-1.3_kB-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/transition-group)
 [![version](https://img.shields.io/npm/v/@solid-primitives/transition-group?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/transition-group)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-2.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Provides reactive primitives for implementing transition effects on a group of elements, or your own `<Transition>` and `<TransitionGroup>` components.
 
@@ -27,6 +28,38 @@ pnpm add @solid-primitives/transition-group
 
 Create an element transition interface for switching between single elements.
 It can be used to implement own transition effect, or a custom `<Transition>`-like component.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, createSignal } from "solid-js";
+import { createSwitchTransition } from "@solid-primitives/transition-group";
+
+function Demo() {
+  const [count, setCount] = createSignal(1);
+  // a fresh element per value, so the transition sees a new source
+  const current = createMemo(() => {
+    const n = count();
+    return (<p>Element {n}</p>) as HTMLElement;
+  });
+  const rendered = createSwitchTransition(current, {
+    mode: "out-in",
+    onEnter(el, done) {
+      queueMicrotask(() => el.animate([{ opacity: 0 }, { opacity: 1 }], 300).finished.then(done));
+    },
+    onExit(el, done) {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], 300).finished.then(done);
+    },
+  });
+  return (
+    <>
+      <button onClick={() => setCount(n => n + 1)}>Next</button>
+      {rendered()}
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -85,9 +118,7 @@ import { createSwitchTransition } from "@solid-primitives/transition-group";
 
 const resolved = children(() => props.children);
 const filtered = createMemo(() => resolved.toArray().find(el => el instanceof HTMLElement));
-return createSwitchTransition(filtered, {
-  /*...*/
-});
+return createSwitchTransition(filtered, {/*...*/});
 ```
 
 Or use a `resolveFirst` helper from `@solid-primitives/refs`
@@ -97,15 +128,49 @@ import { resolveFirst } from "@solid-primitives/refs";
 import { createSwitchTransition } from "@solid-primitives/transition-group";
 
 const resolved = resolveFirst(() => props.children);
-return createSwitchTransition(resolved, {
-  /*...*/
-});
+return createSwitchTransition(resolved, {/*...*/});
 ```
 
 ## `createListTransition`
 
 Create an element list transition interface for changes to the list of elements.
 It can be used to implement own transition effect, or a custom `<TransitionGroup>`-like component.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createListTransition } from "@solid-primitives/transition-group";
+
+function Demo() {
+  let nextId = 4;
+  const [items, setItems] = createSignal([1, 2, 3]);
+  const remove = (id: number) => setItems(list => list.filter(i => i !== id));
+  // cache one element per item so unchanged items keep their identity
+  const cache = new Map<number, HTMLElement>();
+  const getEl = (id: number) => {
+    const el = cache.get(id) ?? ((<li onClick={() => remove(id)}>Item {id}</li>) as HTMLElement);
+    cache.set(id, el);
+    return el;
+  };
+  const rendered = createListTransition(() => items().map(getEl), {
+    onChange({ added, removed, finishRemoved }) {
+      queueMicrotask(() => added.forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], 300)));
+      if (!removed.length) return;
+      const exits = removed.map(el => el.animate([{ opacity: 1 }, { opacity: 0 }], 300).finished);
+      Promise.all(exits).then(() => finishRemoved(removed));
+    },
+  });
+  return (
+    <>
+      <button onClick={() => setItems(list => [...list, nextId++])}>Add item</button>
+      <p>Click an item to remove it.</p>
+      <ul>{rendered()}</ul>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -166,9 +231,7 @@ import { createListTransition } from "@solid-primitives/transition-group";
 
 const resolved = children(() => props.children);
 const filtered = createMemo(() => resolved.toArray().filter(el => el instanceof HTMLElement));
-return createListTransition(filtered, {
-  /*...*/
-});
+return createListTransition(filtered, {/*...*/});
 ```
 
 Or use a `resolveElements` helper from `@solid-primitives/refs`
@@ -178,14 +241,8 @@ import { resolveElements } from "@solid-primitives/refs";
 import { createSwitchTransition } from "@solid-primitives/transition-group";
 
 const resolved = resolveElements(() => props.children);
-return createListTransition(resolved.toArray, {
-  /*...*/
-});
+return createListTransition(resolved.toArray, {/*...*/});
 ```
-
-## Demo
-
-[Deployed example](https://primitives.solidjs.community/playground/transition-group) | [Source code](https://github.com/solidjs-community/solid-primitives/tree/main/packages/transition-group/dev)
 
 ## Usage references
 

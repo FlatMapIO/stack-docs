@@ -1,12 +1,14 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=state-machine" alt="Solid Primitives state-machine">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=state-machine&version=2.0" alt="Solid Primitives state-machine">
 </p>
 
 # @solid-primitives/state-machine
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/state-machine?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/state-machine)
+[![docs](https://img.shields.io/badge/-docs-blue?style=for-the-badge)](https://primitives.solidjs.community/package/state-machine)
+[![size](https://img.shields.io/badge/size-466_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/state-machine)
 [![version](https://img.shields.io/npm/v/@solid-primitives/state-machine?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/state-machine)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 A primitive for creating a reactive state machine. For expressing possible exclusive states and transitions, and bounding reactive computations to the lifecycle of those states.
 
@@ -21,6 +23,48 @@ pnpm add @solid-primitives/state-machine
 ```
 
 ## How to use it
+
+### createMachine
+
+Creates a reactive state machine whose state callbacks own their reactive computations.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal, onCleanup, type Accessor } from "solid-js";
+import { createMachine } from "@solid-primitives/state-machine";
+
+function Demo() {
+  const state = createMachine<{
+    idle: { to: "running" };
+    running: { value: Accessor<number>; to: "idle" };
+  }>({
+    initial: "idle",
+    states: {
+      idle: () => undefined,
+      running() {
+        // owned by this state: disposed when the machine leaves "running"
+        const [count, setCount] = createSignal(0);
+        const id = setInterval(() => setCount(c => c + 1), 100);
+        onCleanup(() => clearInterval(id));
+        return count;
+      },
+    },
+  });
+
+  return (
+    <>
+      <p>
+        state: {state.type} | count: {state.type === "running" ? state.value() : 0}
+      </p>
+      <button onClick={() => (state.type === "idle" ? state.to.running() : state.to.idle())}>
+        {state.type === "idle" ? "Start" : "Stop"}
+      </button>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 `createMachine` is a simple primitive for creating a reactive state machine. It takes a configuration object with the following properties:
 
@@ -76,9 +120,7 @@ v.value; // "foo"
 
 if (v.type === "idle") {
   v.to.loading(1000);
-
-  v.type; // "loading"
-  v.value; // "bar"
+  // state is now "loading" after the next reactive flush
 }
 ```
 
@@ -93,9 +135,21 @@ if (state.type === "idle") {
 }
 ```
 
+> **Note:** Transitions via `state.to.*()` are batched and applied asynchronously (microtask). In reactive contexts such as JSX or effects, the updated state is reflected automatically. In tests or imperative code, call `flush()` from `solid-js` after a transition to read the updated state synchronously.
+>
+> ```ts
+> import { flush } from "solid-js";
+>
+> state.to.loading(1000);
+> flush();
+> state.type; // "loading"
+> ```
+
 ### Lifecycle
 
 `createMachine` is implemented using `createMemo`, which reruns when the state is changed. This means that any reactive computations can be used inside the state callbacks and they will be disposed when the state changes. (owner context will be available in the callbacks)
+
+State callbacks that immediately call `next.*()` (inline transitions to another state) are resolved synchronously within the same reactive computation — no flush is needed to see the final settled state.
 
 ```tsx
 const state = createMachine({
@@ -366,12 +420,6 @@ const states = {
 
 state.to(States.Idle);
 ```
-
-## Demo
-
-You may see the working example here: https://primitives.solidjs.community/playground/state-machine/
-
-Source code: https://github.com/solidjs-community/solid-primitives/blob/main/packages/state-machine/dev/index.tsx
 
 ## Changelog
 

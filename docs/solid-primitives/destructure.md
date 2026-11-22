@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Destructure" alt="Solid Primitives Destructure">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Destructure&version=2.0" alt="Solid Primitives Destructure">
 </p>
 
 # @solid-primitives/destructure
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/destructure?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/destructure)
+[![size](https://img.shields.io/badge/size-507_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/destructure)
 [![version](https://img.shields.io/npm/v/@solid-primitives/destructure?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/destructure)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-2.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitive for destructuring reactive objects _– like props or stores –_ or signals of them into a separate accessors updated individually.
 
@@ -15,12 +16,40 @@ Primitive for destructuring reactive objects _– like props or stores –_ or s
 ```bash
 npm install @solid-primitives/destructure
 # or
+pnpm add @solid-primitives/destructure
+# or
 yarn add @solid-primitives/destructure
 ```
+
+> Requires **Solid 2.0** (`solid-js ^2.0.0-beta.10`). For Solid 1.x use v0.2.x.
 
 ## `destructure`
 
 Spreads an reactive object _(store or props)_ or a reactive object signal into a tuple/map of signals for each object key.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, createSignal } from "solid-js";
+import { destructure } from "@solid-primitives/destructure";
+
+function Demo() {
+  const [user, setUser] = createSignal({ name: "John", age: 36 });
+  const { name, age } = destructure(user);
+  // only re-runs when `name` changes — not when `age` does
+  let runs = 0;
+  const greeting = createMemo(() => `Hello ${name()}! (computed ${++runs}x)`);
+  return (
+    <>
+      <input value={name()} onInput={e => setUser(u => ({ ...u, name: e.currentTarget.value }))} />
+      <button onClick={() => setUser(u => ({ ...u, age: u.age + 1 }))}>Birthday</button>
+      <p>{greeting()}</p>
+      <p>age: {age()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 #### Import
 
@@ -30,11 +59,13 @@ import { destructure } from "@solid-primitives/destructure";
 
 #### How to use it
 
-`destructure` is an reactive primitive, hence needs to be used under an reactive root. Pass an reactive object or a signal as it's first argument, and configure it's behavior via options:
+`destructure` is a reactive primitive, hence needs to be used under a reactive root. Pass a reactive object or a signal as its first argument, and configure its behavior via options:
 
 - `memo` - wraps accessors in `createMemo`, making each property update independently. _(enabled by default for signal source)_
-- `lazy` - property accessors are created on key read. enable if you want to only a subset of source properties, or use properties initially missing
-- `deep` - destructure nested objects
+- `lazy` - property accessors are created on key read. enable if you want only a subset of source properties, or to use properties initially missing
+- `deep` - destructure nested objects recursively
+- `name` - debug name passed to internal `createMemo` calls _(dev mode only)_
+- `equals` - custom equality function passed to internal `createMemo` calls
 
 ```ts
 // spread tuples

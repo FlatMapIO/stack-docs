@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Media" alt="Solid Primitives Media">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Media&version=2.0" alt="Solid Primitives Media">
 </p>
 
 # @solid-primitives/media
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/media?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/media)
+[![size](https://img.shields.io/badge/size-1.32_kB-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/media)
 [![size](https://img.shields.io/npm/v/@solid-primitives/media?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/media)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-3.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Collection of reactive primitives to deal with media queries.
 
@@ -21,11 +22,37 @@ Collection of reactive primitives to deal with media queries.
 npm install @solid-primitives/media
 # or
 yarn add @solid-primitives/media
+# or
+pnpm add @solid-primitives/media
 ```
+
+> **Requires Solid.js v2.0 (beta.7+)**
 
 ## `makeMediaQueryListener`
 
 Attaches a MediaQuery listener to window, listeneing to changes to provided query
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { makeMediaQueryListener } from "@solid-primitives/media";
+
+function Demo() {
+  const mql = window.matchMedia("(max-width: 767px)");
+  const [small, setSmall] = createSignal(mql.matches);
+  makeMediaQueryListener(mql, e => setSmall(e.matches));
+  return (
+    <>
+      <p>Resize the preview to cross 767px.</p>
+      <p>
+        {mql.media}: {small() ? "matches" : "no match"}
+      </p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ```ts
 import { makeMediaQueryListener } from "@solid-primitives/media";
@@ -40,6 +67,25 @@ clear();
 ## `createMediaQuery`
 
 Creates a very simple and straightforward media query monitor.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMediaQuery } from "@solid-primitives/media";
+
+function Demo() {
+  const isSmall = createMediaQuery("(max-width: 767px)");
+  const isLandscape = createMediaQuery("(orientation: landscape)");
+  return (
+    <>
+      <p>Resize the preview to see the values update.</p>
+      <p>max-width 767px: {isSmall() ? "yes" : "no"}</p>
+      <p>landscape: {isLandscape() ? "yes" : "no"}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ```ts
 import { createMediaQuery } from "@solid-primitives/media";
@@ -59,11 +105,29 @@ const isSmall = createMediaQuery("(max-width: 767px)", true);
 console.log(isSmall());
 ```
 
-[Working Demo](https://codesandbox.io/s/solid-media-query-5bf16?file=/src/index.tsx)
-
 ## `createBreakpoints`
 
 Creates a multi-breakpoint monitor to make responsive components easily.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createBreakpoints } from "@solid-primitives/media";
+
+function Demo() {
+  const matches = createBreakpoints({ sm: "640px", lg: "1024px", xl: "1280px" });
+  return (
+    <>
+      <p>Resize the preview to see the breakpoints change.</p>
+      <p>
+        sm: {String(matches.sm)} | lg: {String(matches.lg)} | xl: {String(matches.xl)}
+      </p>
+      <p>largest match: {matches.key ?? "none"}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ```tsx
 import { createBreakpoints } from "@solid-primitives/media";
@@ -77,20 +141,23 @@ const breakpoints = {
 const Example: Component = () => {
   const matches = createBreakpoints(breakpoints);
 
-  createEffect(() => {
-    console.log(matches.sm); // true when screen width >= 640px
-    console.log(matches.lg); // true when screen width >= 1024px
-    console.log(matches.xl); // true when screen width >= 1280px
-  });
+  createEffect(
+    () => [matches.sm, matches.lg, matches.xl],
+    ([sm, lg, xl]) => {
+      console.log(sm); // true when screen width >= 640px
+      console.log(lg); // true when screen width >= 1024px
+      console.log(xl); // true when screen width >= 1280px
+    },
+  );
 
   return (
     <div
-      classList={{
-        "text-tiny flex flex-column": true, // tiny text with flex column layout
-        "text-small": matches.sm, // small text with flex column layout
-        "text-base flex-row": matches.lg, // base text with flex row layout
-        "text-huge": matches.xl, // huge text with flex row layout
-      }}
+      class={[
+        "text-tiny flex-column flex", // tiny text with flex column layout
+        matches.sm && "text-small", // small text with flex column layout
+        matches.lg && "flex-row text-base", // base text with flex row layout
+        matches.xl && "text-huge", // huge text with flex row layout
+      ]}
     >
       <Switch fallback={<div>Smallest</div>}>
         <Match when={matches.xl}>Extra Large</Match>
@@ -129,7 +196,7 @@ const moduleSize = () =>
   })[matches.key];
 ```
 
-This can be very helpful for things like the `mapHeight` option in [`createMasonry`](https://solid-primitives.netlify.app/package/masonry#createMasonry).
+This can be very helpful for things like the `mapHeight` option in [`createMasonry`](https://primitives.solidjs.community/package/masonry#createMasonry).
 
 > **Warning** for this feature to work, the breakpoints needs to be ordered from small to large. If you cannot ensure this, use the `sortBreakpoints` helper.
 
@@ -155,10 +222,6 @@ const moduleSize = () =>
   })[matches.key];
 ```
 
-### Demo
-
-[Working Demo](https://codesandbox.io/s/solid-responsive-breakpoints-h4emy8?file=/src/index.tsx)
-
 ## `createPrefersDark`
 
 Provides a signal indicating if the user has requested dark color theme. The setting is being watched with a [Media Query](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme).
@@ -169,9 +232,7 @@ Provides a signal indicating if the user has requested dark color theme. The set
 import { createPrefersDark } from "@solid-primitives/media";
 
 const prefersDark = createPrefersDark();
-createEffect(() => {
-  prefersDark(); // => boolean
-});
+createEffect(prefersDark, dark => console.log("prefers dark:", dark));
 ```
 
 ### Server fallback
@@ -188,13 +249,34 @@ prefersDark();
 
 This primitive provides a [singleton root](https://github.com/solidjs-community/solid-primitives/tree/main/packages/rootless#createSingletonRoot) variant that will reuse the same signal and media query across the whole application.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { usePrefersDark } from "@solid-primitives/media";
+
+function Badge() {
+  const prefersDark = usePrefersDark(); // shared signal, single media query
+  return <span>{prefersDark() ? "dark" : "light"}</span>;
+}
+
+function Demo() {
+  return (
+    <>
+      <p>Toggle your OS color scheme to see both badges update.</p>
+      <p>
+        Header: <Badge /> / Footer: <Badge />
+      </p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 ```ts
 import { usePrefersDark } from "@solid-primitives/media";
 
 const prefersDark = usePrefersDark();
-createEffect(() => {
-  prefersDark(); // => boolean
-});
+createEffect(prefersDark, dark => console.log("prefers dark:", dark));
 ```
 
 > Note: `usePrefersDark` will deopt to `createPrefersDark` if used during hydration. (see issue [#310](https://github.com/solidjs-community/solid-primitives/issues/310))

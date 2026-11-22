@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=bounds" alt="Solid Primitives Bounds">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=bounds&version=2.0" alt="Solid Primitives Bounds">
 </p>
 
 # @solid-primitives/bounds
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/bounds?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/bounds)
+[![size](https://img.shields.io/badge/size-904_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/bounds)
 [![version](https://img.shields.io/npm/v/@solid-primitives/bounds?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/bounds)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-1.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Primitives for tracking HTML element size and position on screen as it changes.
 
@@ -18,11 +19,40 @@ Primitives for tracking HTML element size and position on screen as it changes.
 npm install @solid-primitives/bounds
 # or
 yarn add @solid-primitives/bounds
+# or
+pnpm add @solid-primitives/bounds
 ```
 
 ## `createElementBounds`
 
 Creates a reactive store-like object of current element bounds — position on the screen, and size dimensions. Bounds will be automatically updated on scroll, resize events and updates to the DOM.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createElementBounds } from "@solid-primitives/bounds";
+
+function Demo() {
+  const [width, setWidth] = createSignal(160);
+  let ref!: HTMLDivElement;
+  const bounds = createElementBounds(() => ref);
+  return (
+    <>
+      <input
+        type="range"
+        min="80"
+        max="300"
+        value={width()}
+        onInput={e => setWidth(+e.currentTarget.value)}
+      />
+      <div ref={ref} style={{ width: `${width()}px`, height: "80px", background: "orange" }} />
+      <pre>{JSON.stringify(bounds, null, 2)}</pre>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ```ts
 import { createElementBounds } from "@solid-primitives/bounds";
@@ -94,10 +124,6 @@ const bounds = createElementBounds(target, {
   trackScroll: throttleUpdate,
 });
 ```
-
-## Demo
-
-https://codesandbox.io/s/solid-primitives-bounds-64rls0?file=/index.tsx
 
 ## Changelog
 

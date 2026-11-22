@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=styles" alt="Solid Primitives styles">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=styles&version=2.0" alt="Solid Primitives styles">
 </p>
 
 # @solid-primitives/styles
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/styles?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/styles)
+[![size](https://img.shields.io/badge/size-704_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/styles)
 [![version](https://img.shields.io/npm/v/@solid-primitives/styles?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/styles)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-0.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Collection of reactive primitives focused on styles.
 
@@ -25,6 +26,32 @@ pnpm add @solid-primitives/styles
 ## `createRemSize`
 
 Creates a reactive signal with value of the current rem size in pixels, and tracks it's changes.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createRemSize } from "@solid-primitives/styles";
+
+function Demo() {
+  const remSize = createRemSize();
+  return (
+    <>
+      <label>
+        Root font-size:{" "}
+        <input
+          type="range"
+          min="8"
+          max="32"
+          value={remSize()}
+          onInput={e => (document.documentElement.style.fontSize = `${e.currentTarget.value}px`)}
+        />
+      </label>
+      <p>1rem = {remSize()}px</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -66,10 +93,6 @@ setServerRemSize(10);
 const remSize = createRemSize();
 console.log(remSize()); // 10 instead of 16 (only on the server!)
 ```
-
-## Demo
-
-TODO
 
 ## Changelog
 

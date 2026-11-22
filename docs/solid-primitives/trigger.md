@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=trigger" alt="Solid Primitives trigger">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=trigger&version=2.0" alt="Solid Primitives trigger">
 </p>
 
 # @solid-primitives/trigger
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/trigger?style=for-the-badge&label=size)](https://bundlephobia.com/package/@solid-primitives/trigger)
+[![size](https://img.shields.io/badge/size-507_B-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/trigger)
 [![version](https://img.shields.io/npm/v/@solid-primitives/trigger?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/trigger)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-1.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 A set of primitives based on Solid signals, used to trigger computations.
 
@@ -27,6 +28,29 @@ pnpm add @solid-primitives/trigger
 
 Set listeners in reactive computations and then trigger them when you want.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo } from "solid-js";
+import { createTrigger } from "@solid-primitives/trigger";
+
+function Demo() {
+  const [track, dirty] = createTrigger();
+  let count = 0;
+  const runs = createMemo(() => {
+    track();
+    return ++count;
+  });
+  return (
+    <>
+      <button onClick={() => dirty()}>dirty()</button>
+      <p>memo evaluations: {runs()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 ### How to use it
 
 ```ts
@@ -46,6 +70,37 @@ dirty();
 ## `createTriggerCache`
 
 Creates a cache of triggers that can be used to mark dirty only specific keys.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createMemo, For } from "solid-js";
+import { createTriggerCache } from "@solid-primitives/trigger";
+
+function Demo() {
+  const [track, dirty, dirtyAll] = createTriggerCache<number>();
+  return (
+    <>
+      <ul>
+        <For each={[1, 2, 3]}>
+          {key => {
+            let count = 0;
+            const runs = createMemo(() => (track(key), ++count));
+            return (
+              <li>
+                key {key}: {runs()} evaluations{" "}
+                <button onClick={() => dirty(key)}>dirty({key})</button>
+              </li>
+            );
+          }}
+        </For>
+      </ul>
+      <button onClick={() => dirtyAll()}>dirtyAll()</button>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 Cache is a `Map` or `WeakMap` depending on the `mapConstructor` argument. (default: `Map`)
 
@@ -107,10 +162,6 @@ createEffect(() => {
 // later
 map.dirty(obj);
 ```
-
-## Demo
-
-TODO
 
 ## Changelog
 

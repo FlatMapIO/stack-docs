@@ -1,12 +1,13 @@
 <p>
-  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Resize%20Observer" alt="Solid Primitives Resize Observer">
+  <img width="100%" src="https://assets.solidjs.com/banner?type=Primitives&background=tiles&project=Resize%20Observer&version=2.0" alt="Solid Primitives Resize Observer">
 </p>
 
 # @solid-primitives/resize-observer
 
-[![size](https://img.shields.io/bundlephobia/minzip/@solid-primitives/resize-observer?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/resize-observer)
+[![size](https://img.shields.io/badge/size-1.52_kB-blue?style=for-the-badge)](https://bundlephobia.com/package/@solid-primitives/resize-observer)
 [![size](https://img.shields.io/npm/v/@solid-primitives/resize-observer?style=for-the-badge)](https://www.npmjs.com/package/@solid-primitives/resize-observer)
 [![stage](https://img.shields.io/endpoint?style=for-the-badge&url=https%3A%2F%2Fraw.githubusercontent.com%2Fsolidjs-community%2Fsolid-primitives%2Fmain%2Fassets%2Fbadges%2Fstage-3.json)](https://github.com/solidjs-community/solid-primitives#contribution-process)
+[![tested with vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?style=for-the-badge&logo=vitest)](https://vitest.dev)
 
 Reactive primitives for observing resizing of HTML elements.
 
@@ -66,6 +67,37 @@ dispose();
 
 Create resize observer instance, listening for changes to size of reactive element targets array.
 
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createResizeObserver } from "@solid-primitives/resize-observer";
+
+function Demo() {
+  const [el, setEl] = createSignal<HTMLDivElement>();
+  const [size, setSize] = createSignal("");
+  createResizeObserver(el, ({ width, height }) => setSize(`${width} x ${height}`));
+  return (
+    <>
+      <div
+        ref={setEl}
+        style={{
+          resize: "both",
+          overflow: "auto",
+          width: "200px",
+          height: "100px",
+          border: "1px solid",
+        }}
+      >
+        Drag my corner
+      </div>
+      <p>size: {size()}</p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
 Disposes automatically itself with it's parent reactive owner.
 
 ### How to use it
@@ -75,8 +107,8 @@ import { createResizeObserver } from "@solid-primitives/resize-observer";
 
 let ref!: HTMLDivElement;
 
-// can in onMount if the target variable isn't yet populated
-onMount(() => {
+// can use onSettled if the target variable isn't yet populated
+onSettled(() => {
   createResizeObserver(ref, ({ width, height }, el) => {
     if (el === ref) console.log(width, height);
   });
@@ -95,15 +127,31 @@ createResizeObserver(targets, ({ width, height }, el) => {});
 // updating the signal will unobserve removed elements and observe added ones
 setTargets(p => [...p, element]);
 
-// createResizeObserver supports top-lever store arrays too
+// createResizeObserver supports top-level store arrays too
 const [targets, setTargets] = createStore([document.body]);
 createResizeObserver(targets, ({ width, height }, el) => {});
-setTargets(targets.length, element);
+setTargets(prev => [...prev, element]);
 ```
 
 ## `createWindowSize`
 
 Creates a reactive store-like object of current width and height dimensions of the browser window.
+
+```tsx repl
+import { render } from "@solidjs/web";
+import { createWindowSize } from "@solid-primitives/resize-observer";
+
+function Demo() {
+  const size = createWindowSize();
+  return (
+    <p>
+      window: {size.width} x {size.height} (resize the window)
+    </p>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
 
 ### How to use it
 
@@ -141,9 +189,33 @@ If you want a reactive interface for media-queries, please checkout [the media p
 
 ## `createElementSize`
 
-Creates a reactive store-like object of current width and height dimensions of html element.
+Creates a reactive store-like object of current width/height and clientWidth/clientHeight dimensions of html element.
 
-It uses `ResizeObserver` under the hood—to observe when the element size changes—and `getBoundingClientRect` to get the current size.
+```tsx repl
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { createElementSize } from "@solid-primitives/resize-observer";
+
+function Demo() {
+  const [el, setEl] = createSignal<HTMLTextAreaElement>();
+  const size = createElementSize(el);
+  return (
+    <>
+      <textarea ref={setEl}>Resize me</textarea>
+      <p>
+        width: {Math.round(size.width ?? 0)}, height: {Math.round(size.height ?? 0)}
+      </p>
+      <p>
+        clientWidth: {size.clientWidth}, clientHeight: {size.clientHeight}
+      </p>
+    </>
+  );
+}
+
+render(() => <Demo />, document.getElementById("app")!);
+```
+
+It uses `ResizeObserver` under the hood—to observe when the element size changes. `width`/`height` come from `getBoundingClientRect` (border-box, affected by CSS transforms); `clientWidth`/`clientHeight` come from the element's `clientWidth`/`clientHeight` properties (padding-box, excludes border/scrollbar, unaffected by CSS transforms).
 
 ### How to use it
 
@@ -156,6 +228,8 @@ const size = createElementSize(document.body);
 createEffect(() => {
   size.width; // => number
   size.height; // => number
+  size.clientWidth; // => number
+  size.clientHeight; // => number
 });
 
 // reactive target
@@ -166,14 +240,12 @@ const size = createElementSize(target);
 createEffect(() => {
   size.width; // => number | null
   size.height; // => number | null
+  size.clientWidth; // => number | null
+  size.clientHeight; // => number | null
 });
 
 <div ref={setTarget} />;
 ```
-
-## Demo
-
-https://codesandbox.io/s/solid-primitives-resize-observer-yg41gd?file=/index.tsx
 
 ## Changelog
 
